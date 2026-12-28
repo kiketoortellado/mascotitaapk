@@ -1,0 +1,51 @@
+name: EXE Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths-ignore: ["**.md", "tools/**", "firestore.rules", "storage.rules", "firestore.indexes.json", "movil/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: exe-windows
+  cancel-in-progress: true
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el proyecto
+        uses: actions/checkout@v6
+
+      - name: Node 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Compilar el instalador
+        working-directory: escritorio
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist
+
+      - name: Guardar en Actions
+        uses: actions/upload-artifact@v6
+        with:
+          name: Mascotita-EXE-${{ github.run_number }}
+          path: escritorio/dist/Mascotita-Setup.exe
+
+      - name: Publicar en Releases (enlace fijo)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows
+          name: Mascotita para Windows
+          body: |
+            Instalador de Mascotita para Windows (64 bits).
+            Compilación #${{ github.run_number }} · ${{ github.sha }}
+            Descargá **Mascotita-Setup.exe** y ejecutalo para instalar o actualizar.
+          files: escritorio/dist/Mascotita-Setup.exe
+          make_latest: false
